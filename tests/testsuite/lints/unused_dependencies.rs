@@ -1127,6 +1127,101 @@ fn unused_dev_deps() {
 }
 
 #[cargo_test]
+fn unused_dev_deps_bin_only() {
+    // Test for unused dev dependencies in a package without a lib
+    Package::new("unit_used", "0.1.0").publish();
+    Package::new("bench_used", "0.1.0").publish();
+    Package::new("unused", "0.1.0").publish();
+    let p = project()
+        .file(
+            "Cargo.toml",
+            r#"
+            [package]
+            name = "foo"
+            version = "0.1.0"
+            authors = []
+            edition = "2018"
+
+            [dev-dependencies]
+            unit_used = "0.1.0"
+            bench_used = "0.1.0"
+            unused = "0.1.0"
+
+            [lints.cargo]
+            default = { level = "allow", priority = -1 }
+            unused_dependencies = "warn"
+        "#,
+        )
+        .file(
+            "src/main.rs",
+            r#"
+            fn main() {}
+
+            #[test]
+            fn test() {
+                use unit_used as _;
+            }
+            "#,
+        )
+        .file(
+            "benches/hello.rs",
+            r#"
+            use bench_used as _;
+            fn main() {}
+            "#,
+        )
+        .build();
+
+    // doesn't test benches
+    p.cargo("test --no-run")
+        .with_stderr_data(
+            str![[r#"
+[UPDATING] `dummy-registry` index
+[LOCKING] 3 packages to highest compatible versions
+[DOWNLOADING] crates ...
+[DOWNLOADED] unit_used v0.1.0 (registry `dummy-registry`)
+[DOWNLOADED] bench_used v0.1.0 (registry `dummy-registry`)
+[DOWNLOADED] unused v0.1.0 (registry `dummy-registry`)
+[COMPILING] unit_used v0.1.0
+[COMPILING] bench_used v0.1.0
+[COMPILING] unused v0.1.0
+[COMPILING] foo v0.1.0 ([ROOT]/foo)
+[WARNING] unused dependency `bench_used`
+  --> Cargo.toml:10:13
+   |
+10 |             bench_used = "0.1.0"
+   |             ^^^^^^^^^^
+   |
+   = [NOTE] `cargo::unused_dependencies` is set to `warn` in `[lints]`
+[HELP] consider removing the dependency on `bench_used`
+[WARNING] unused dependency `unused`
+  --> Cargo.toml:11:13
+   |
+11 |             unused = "0.1.0"
+   |             ^^^^^^
+   |
+[HELP] consider removing the dependency on `unused`
+[WARNING] `foo` (manifest) generated 2 warnings
+[FINISHED] `test` profile [unoptimized + full debuginfo] target(s) in [ELAPSED]s
+[EXECUTABLE] unittests src/main.rs (target/debug/build/foo/[HASH]/out/foo-[HASH][EXE])
+
+"#]]
+            .unordered(),
+        )
+        .run();
+
+    p.cargo("test --no-run --all-targets")
+        .with_stderr_data(str![[r#"
+[COMPILING] foo v0.1.0 ([ROOT]/foo)
+[FINISHED] `test` profile [unoptimized + full debuginfo] target(s) in [ELAPSED]s
+[EXECUTABLE] unittests src/main.rs (target/debug/build/foo/[HASH]/out/foo-[HASH][EXE])
+[EXECUTABLE] benches/hello.rs (target/debug/build/foo/[HASH]/out/hello-[HASH][EXE])
+
+"#]])
+        .run();
+}
+
+#[cargo_test]
 fn package_selection() {
     // Make sure that workspaces are supported,
     // --all params, -p params, etc.
