@@ -1186,22 +1186,6 @@ fn unused_dev_deps_bin_only() {
 [COMPILING] bench_used v0.1.0
 [COMPILING] unused v0.1.0
 [COMPILING] foo v0.1.0 ([ROOT]/foo)
-[WARNING] unused dependency `bench_used`
-  --> Cargo.toml:10:13
-   |
-10 |             bench_used = "0.1.0"
-   |             ^^^^^^^^^^
-   |
-   = [NOTE] `cargo::unused_dependencies` is set to `warn` in `[lints]`
-[HELP] consider removing the dependency on `bench_used`
-[WARNING] unused dependency `unused`
-  --> Cargo.toml:11:13
-   |
-11 |             unused = "0.1.0"
-   |             ^^^^^^
-   |
-[HELP] consider removing the dependency on `unused`
-[WARNING] `foo` (manifest) generated 2 warnings
 [FINISHED] `test` profile [unoptimized + full debuginfo] target(s) in [ELAPSED]s
 [EXECUTABLE] unittests src/main.rs (target/debug/build/foo/[HASH]/out/foo-[HASH][EXE])
 

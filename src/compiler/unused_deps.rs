@@ -118,6 +118,14 @@ impl UnusedDepState {
                 } else {
                     continue;
                 };
+                if dep_kind == DepKind::Normal
+                    && manifest_deps.as_ref().is_some_and(|deps| {
+                        deps.iter().all(|dep| dep.kind() == DepKind::Development)
+                    })
+                {
+                    // A bin's test sees dev-dependencies but those aren't normal dependencies
+                    continue;
+                }
                 state.externs.insert(
                     dep.extern_crate_name,
                     ExternState {
